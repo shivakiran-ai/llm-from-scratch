@@ -12,11 +12,12 @@
 
 <br/>
 
-[![Topics Complete](https://img.shields.io/badge/Topics%20Complete-25%20%2F%2025-22C55E?style=for-the-badge)](.)
+[![Topics Complete](https://img.shields.io/badge/Topics%20Complete-25%20%2F%2036-1A56A0?style=for-the-badge)](.)
 [![Stage 1](https://img.shields.io/badge/Stage%201%20%7C%20Data%20Pipeline-6%2F6%20COMPLETE-22C55E?style=for-the-badge)](.)
 [![Stage 2](https://img.shields.io/badge/Stage%202%20%7C%20Attention-6%2F6%20COMPLETE-22C55E?style=for-the-badge)](.)
 [![Stage 3](https://img.shields.io/badge/Stage%203%20%7C%20Architecture-6%2F6%20COMPLETE-22C55E?style=for-the-badge)](.)
-[![Stage 4](https://img.shields.io/badge/Stage%204%20%7C%20Pretraining-7%2F7%20COMPLETE-22C55E?style=for-the-badge)](.)
+[![Stage 4](https://img.shields.io/badge/Stage%204%20%7C%20Pretraining-7%2F8-2E75B6?style=for-the-badge)](.)
+[![Stage 5](https://img.shields.io/badge/Stage%205%20%7C%20Finetuning-0%2F10-6B7280?style=for-the-badge)](.)
 
 </div>
 
@@ -24,7 +25,7 @@
 
 ## About This Repository
 
-This repository documents a complete, ground-up implementation of a Large Language Model — from raw text processing all the way to a fully pretrained GPT-2 model with sampling and checkpointing.
+This repository documents a complete, ground-up implementation of a Large Language Model — from raw text processing all the way to a fully pretrained and instruction-finetuned GPT-2 model.
 
 Every single component is built from first principles in Python and PyTorch. No `AutoModel.from_pretrained()`. No black-box abstractions. If it exists in the final model, it was understood, designed, and coded here first.
 
@@ -49,12 +50,13 @@ Read the `README.md` first. Run the `.ipynb` to see it in action. Open the `.doc
 ## Progress
 
 ```
-Overall  ████████████████████████████████████████████  25 / 25 topics complete  ✅
+Overall  ████████████████████████████████████████░░  25 / 36 topics complete
 
 Stage 1  Data Pipeline     ████████████████████  6 / 6  ✅ COMPLETE
 Stage 2  Attention         ████████████████████  6 / 6  ✅ COMPLETE
 Stage 3  Architecture      ████████████████████  6 / 6  ✅ COMPLETE
-Stage 4  Pretraining       ████████████████████  7 / 7  ✅ COMPLETE
+Stage 4  Pretraining       ██████████████████░░  7 / 8  ← active
+Stage 5  Finetuning        ░░░░░░░░░░░░░░░░░░░░  0 / 10
 ```
 
 *Updated with every new topic. Star this repository ⭐ to follow the journey.*
@@ -121,68 +123,26 @@ Stage 4  Pretraining       █████████████████�
 | 23 | [Temperature Scaling](./23_temperature/README.md) | ✅ | logits÷T → softmax → multinomial · forward 582/1000 |
 | 24 | [Top-k Sampling](./24_topk_sampling/README.md) | ✅ | torch.topk · -inf mask · generate() with top_k+temperature |
 | 25 | [Saving & Loading Model Weights](./25_checkpointing/README.md) | ✅ | torch.save · state_dict · optimizer checkpoint · weights_only |
+| 26 | [Loading OpenAI GPT-2 Weights](./26_pretrained_weights/README.md) | 🔲 | Weight mapping · Transfer from OpenAI checkpoint |
 
 ---
 
+### 🎯 Stage 5 — Finetuning
 
-## LLM Systems — Inference, Serving & Hardware
+> *Specialising the pretrained model for classification and instruction following*
 
-> A companion series covering production LLM systems — inference optimization, serving infrastructure, and distributed training — derived from first principles with every concept traced to its source paper.
-
-This is not a separate topic list. It is the **systems layer** that sits on top of the implementation series above — explaining how the models built here are actually served, optimized, and scaled in production at companies like NVIDIA, OpenAI, and Anthropic.
-
-### The Chain — How Every Systems Topic Connects
-
-```
-Transformer Architecture
-        │  produces Q, K, V matrices — grow with sequence length
-        ▼
-KV Cache  ✅
-        │  stores K and V to avoid recomputation
-        │  BUT causes memory fragmentation at scale
-        ▼
-PagedAttention  🔄
-        │  solves fragmentation with non-contiguous block tables
-        │  BUT still limited by number of KV heads
-        ▼
-MHA → MQA → GQA → MLA  📋
-        │  reduces KV heads — cuts cache memory per request
-        │  BUT attention IO still dominates at long context
-        ▼
-Online Softmax & FlashAttention  📋
-        │  fuses softmax — reduces HBM reads to O(n)
-        │  BUT KV cache still large in bytes
-        ▼
-KV Cache Quantization INT8/FP8  📋
-        │  halves byte size — minimal quality loss
-        ▼
-vLLM Internals  📋
-        │  PagedAttention + continuous batching + GPU scheduler
-        ▼
-Distributed Training DDP · TP · PP  📋
-        │  parallelism strategies across GPU nodes
-        ▼
-NCCL · NVLink · InfiniBand · DGX  📋
-        GPU interconnect · data center networking · hardware stack
-```
-
-> Each topic is the **solution** to the problem created by the previous topic.
-
-### Systems Topics Progress
-
-| # | Topic | Status | One-Line Answer |
-|---|-------|:------:|-----------------|
-| 01 | [KV Cache](./llm-systems/01_kv_cache/README.md) | ✅ | Avoids recomputing K and V during decode — O(n²) → O(n) |
-| 02 | [PagedAttention](./llm-systems/02_paged_attention/README.md) | 🔄 | Non-contiguous KV blocks via block table — near-zero VRAM waste |
-| 03 | [Transformer Architecture](./llm-systems/03_transformer_architecture/README.md) | 📋 | Full forward pass tensor trace — every shape at every layer |
-| 04 | [MHA → MQA → GQA → MLA](./llm-systems/04_attention_evolution/README.md) | 📋 | KV head reduction evolution — from MHA to DeepSeek MLA |
-| 05 | [Online Softmax & FlashAttention](./llm-systems/05_flash_attention/README.md) | 📋 | Fused single-pass softmax — O(n²) → O(n) HBM IO |
-| 06 | [KV Cache Quantization](./llm-systems/06_kv_quantization/README.md) | 📋 | INT8/FP8 scale-and-zero-point — halves KV memory |
-| 07 | [vLLM Internals](./llm-systems/07_vllm_internals/README.md) | 📋 | PagedAttention + continuous batching + GPU memory scheduler |
-| 08 | [Distributed Training](./llm-systems/08_distributed_training/README.md) | 📋 | DDP · Tensor Parallelism · Pipeline Parallelism · NCCL All-Reduce |
-| 09 | [NCCL · NVLink · InfiniBand · DGX](./llm-systems/09_hardware_architecture/README.md) | 📋 | NVLink 600 GB/s · InfiniBand RDMA · DGX cluster architecture |
-
-**→ [View Full LLM Systems Series](./llm-systems/README.md)**
+| # | Topic | Status | Core Concept |
+|---|-------|:------:|--------------|
+| 27 | [Introduction to Finetuning](./27_finetuning_intro/README.md) | 🔲 | Classification vs instruction tuning · Core concepts |
+| 28 | [Classification Finetuning DataLoaders](./28_clf_dataloader/README.md) | 🔲 | Label encoding · Batching · Data pipeline |
+| 29 | [Classification Model Architecture](./29_clf_architecture/README.md) | 🔲 | Head modification · Output layer design |
+| 30 | [Spam Classification — End to End](./30_spam_classifier/README.md) | 🔲 | Complete finetuned classifier from scratch |
+| 31 | [Instruction Finetuning — Alpaca Format](./31_instruction_intro/README.md) | 🔲 | Prompt templates · Dataset format · Alpaca |
+| 32 | [Data Batching for Instruction Tuning](./32_instruction_batching/README.md) | 🔲 | Variable length sequences · Padding · Loss masking |
+| 33 | [Instruction Tuning DataLoaders](./33_instruction_dataloader/README.md) | 🔲 | Full instruction data pipeline |
+| 34 | [Loading Pretrained Weights for Finetuning](./34_finetune_weights/README.md) | 🔲 | Transfer learning setup · Weight loading |
+| 35 | [Instruction Finetuning Training Loop](./35_finetune_loop/README.md) | 🔲 | Loss masking on prompt tokens · Full loop |
+| 36 | [Evaluating Finetuned LLM with Ollama](./36_ollama_eval/README.md) | 🔲 | LLM-as-judge evaluation · Quality assessment |
 
 ---
 
@@ -202,12 +162,9 @@ Every major component maps to a specific section of a research paper. This serie
 | Paper | Relevance | Topics |
 |-------|-----------|--------|
 | Vaswani et al. (2017) — *Attention Is All You Need* | Original Transformer architecture | 07 – 17 |
-| Radford et al. (2019) — *GPT-2* | Language model pretraining at scale | 01 – 25 |
-| Brown et al. (2020) — *GPT-3* | Few-shot learning, scaling laws | 19 – 25 |
-| Kwon et al. (2023) — *PagedAttention* | LLM serving with vLLM | Systems 01 – 02 |
-| Dao et al. (2022) — *FlashAttention* | IO-aware attention | Systems 05 |
-| Ainslie et al. (2023) — *GQA* | Grouped query attention | Systems 04 |
-| DeepSeek-AI (2024) — *DeepSeek-V2* | Multi-Latent Attention | Systems 04 |
+| Radford et al. (2019) — *GPT-2* | Language model pretraining at scale | 01 – 26 |
+| Brown et al. (2020) — *GPT-3* | Few-shot learning, scaling laws | 19 – 26 |
+| Hu et al. (2021) — *LoRA* | Parameter-efficient finetuning | 27 – 36 |
 
 ---
 
@@ -245,27 +202,8 @@ llm-from-scratch/
 ├── 23_temperature/                    ✅ Complete
 ├── 24_topk_sampling/                  ✅ Complete
 ├── 25_checkpointing/                  ✅ Complete
-│
-├── llm-systems/                       ← LLM Systems Series
-│   ├── README.md                      ← Master index
-│   ├── 01_kv_cache/
-│   │   └── README.md                  ✅ Complete
-│   ├── 02_paged_attention/
-│   │   └── README.md                  🔄 In progress
-│   ├── 03_transformer_architecture/
-│   │   └── README.md                  📋 Upcoming
-│   ├── 04_attention_evolution/
-│   │   └── README.md                  📋 Upcoming
-│   ├── 05_flash_attention/
-│   │   └── README.md                  📋 Upcoming
-│   ├── 06_kv_quantization/
-│   │   └── README.md                  📋 Upcoming
-│   ├── 07_vllm_internals/
-│   │   └── README.md                  📋 Upcoming
-│   ├── 08_distributed_training/
-│   │   └── README.md                  📋 Upcoming
-│   └── 09_hardware_architecture/
-│       └── README.md                  📋 Upcoming
+├── 26_pretrained_weights/             🔲 Next
+│   ... (Topics 21 – 36 same structure)
 │
 └── data/
     └── the-verdict.txt
@@ -310,12 +248,13 @@ jupyter notebook LLM_Tokenizer.ipynb
 | Repository | Description |
 |-----------|-------------|
 | [`neural-networks-from-scratch`](https://github.com/shivakiran-ai/neural-networks-from-scratch) | The foundation series — neurons, backpropagation, optimizers, and regularization built from pure Python and math, before any framework. Complete this before the LLM series. |
+| [`deepseek-from-scratch`](https://github.com/shivakiran-ai/deepseek-from-scratch) | **Next in the journey** — a continuation of this series: DeepSeek architecture built from first principles (attention variants, KV cache, MLA, RoPE, MoE, MTP, quantization). |
 
 ---
 
 ## About
 
-This series is part of my preparation for PhD research in machine learning, with a focus on large language model training, architecture, and efficient training.
+This series is part of my preparation for PhD research in machine learning, with a focus on large language model training, architecture, and efficient finetuning.
 
 The researchers who make the biggest contributions to LLMs are not those who know how to call the APIs — they are the ones who understand every layer deeply enough to change them. This series is how I am building that understanding, one component at a time.
 
